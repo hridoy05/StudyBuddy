@@ -1,0 +1,22 @@
+[project]
+name = "studybuddy"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "hridoy05", email = "hridoy.banik71@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]>=0.165.1",
+    "openai>=3.65.0",
+    "python-dotenv>=1.2.4",
+]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "jupyter>=1.1.1",
+]
