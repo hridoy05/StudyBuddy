@@ -1,8 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import MessageList, { ChatMessage } from '@/components/MessageList'
 import MessageInput from '@/components/MessageInput'
+
+interface RagStatus {
+    indexing_complete: boolean
+    chunks_in_db: number
+}
 
 const WELCOME_MESSAGE: ChatMessage = {
     id: 'welcome',
@@ -14,6 +19,43 @@ export default function Home() {
     const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE])
     const [input, setInput] = useState('')
     const [isLoading, setIsLoading] = useState(false)
+    const [ragStatus, setRagStatus] = useState<RagStatus | null>(null)
+
+
+    useEffect(() => {
+    let interval: ReturnType<typeof setInterval> | undefined
+
+    const checkStatus = async () => {
+        try {
+            const res = await fetch('/api/status')
+
+            if (!res.ok) return
+
+            const data = await res.json()
+            setRagStatus(data)
+
+            if (data.indexing_complete && interval) {
+                clearInterval(interval)
+            }
+        } catch {
+            // Retry on next interval
+        }
+    }
+
+    const startPolling = async () => {
+        await checkStatus()
+
+        if (!interval) {
+            interval = setInterval(checkStatus, 2000)
+        }
+    }
+
+    startPolling()
+
+    return () => {
+        if (interval) clearInterval(interval)
+    }
+}, [])
 
     const handleSend = async () => {
         const userMessage = input.trim()
@@ -108,8 +150,16 @@ export default function Home() {
             />
 
             {/* Version tag */}
-            <div className="text-center text-xs text-gray-400 py-2 bg-white border-t border-gray-100">
-                StudyBuddy v1
+             <div className="text-center text-xs text-gray-400 py-2 bg-white border-t border-gray-100">
+                StudyBuddy v2 ·{' '}
+                {ragStatus?.indexing_complete ? (
+                    <span className="text-green-600">RAG enabled</span>
+                ) : (
+                    <span className="text-amber-500">Indexing...</span>
+                )}
+                {ragStatus && ragStatus.chunks_in_db > 0 && (
+                    <span> · {ragStatus.chunks_in_db} chunks</span>
+                )}
             </div>
         </div>
     )
